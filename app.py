@@ -27,5 +27,5 @@ if torch.cuda.is_available():
 else:
     device = torch.device("cpu"
                          )
-print("device", device)
+    
 model.to(device)
