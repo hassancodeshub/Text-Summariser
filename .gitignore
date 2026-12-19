@@ -1,0 +1,22 @@
+# Large model weights (exceeds GitHub 100 MB limit)
+models/saved_summary_model/*.safetensors
+
+# Training outputs & checkpoints
+results/
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments & secrets
+.venv/
+venv/
+env/
+.env
+
+# OS files
+Thumbs.db
+.DS_Store

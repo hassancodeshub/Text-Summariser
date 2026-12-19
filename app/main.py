@@ -1,4 +1,5 @@
 
+from pathlib import Path
 from fastapi import FastAPI, Request
 from pydantic import BaseModel
 from transformers import T5Tokenizer, T5ForConditionalGeneration
@@ -8,6 +9,13 @@ import re
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
+
+
+# Resolve project paths
+APP_DIR = Path(__file__).resolve().parent
+BASE_DIR = APP_DIR.parent
+MODEL_DIR = BASE_DIR / "models" / "saved_summary_model"
+TOKENIZER_DIR = BASE_DIR / "models" / "saved_summary_tokenizer"
 
 
 # Initialize FastAPI app
@@ -21,18 +29,18 @@ app = FastAPI(
 # Static files configuration
 app.mount(
     "/static",
-    StaticFiles(directory="static"),
+    StaticFiles(directory=str(APP_DIR / "static")),
     name="static"
 )
 
 
 # Model and tokenizer loading
 model = T5ForConditionalGeneration.from_pretrained(
-    "./saved_summary_model"
+    str(MODEL_DIR)
 )
 
 tokenizer = T5Tokenizer.from_pretrained(
-    "./saved_summary_tokenizer"
+    str(TOKENIZER_DIR)
 )
 
 
@@ -55,7 +63,7 @@ model.eval()
 
 
 # Template configuration
-templates = Jinja2Templates(directory=".")
+templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
 
 
 # Input schema
@@ -80,7 +88,6 @@ def summarize_dialogue(dialogue: str) -> str:
 
     inputs = tokenizer(
         dialogue,
-        padding="max_length",
         max_length=512,
         truncation=True,
         return_tensors="pt"
@@ -106,7 +113,7 @@ def summarize_dialogue(dialogue: str) -> str:
 
 # API endpoint for summarization
 @app.post("/summarize")
-async def summarize(dialogue_input: DialogueInput):
+def summarize(dialogue_input: DialogueInput):
 
     summary = summarize_dialogue(dialogue_input.dialogue)
 
