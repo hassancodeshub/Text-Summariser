@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Reqests
+from fastapi import FastAPI, Request
 from pydantic import BaseModel
 from transformers import T5Tokenizer, T5ForConditionalGeneration
 import torch
@@ -25,9 +25,7 @@ if torch.cuda.is_available():
     device = torch.device("cuda")
     print("Available")
 else:
-    device = torch.device("cpu"
-                         )
-    
+    device = torch.device("cpu")
 model.to(device)
 
 
@@ -76,3 +74,13 @@ def summarize_dialogue(dialogue : str) -> str:
 
     summary = tokenizer.decode(targets[0], skip_special_tokens=True) #EOS & Sep
     return summary
+
+# API Endpoints
+@app.post("/summarize")
+async def summarize(dialogue_input: DialogueInput):
+    summary = summarize_dialogue(dialogue_input.dialogue)
+    return {"summary": summary}
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("index.html", {"request":request})
