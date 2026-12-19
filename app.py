@@ -11,4 +11,7 @@ from fastapi.staticfiles import StaticFiles
 app = FastAPI(title="Text Summarizer App", description="Text Summarization using T5", version="1.0")
 
 
+# model & tokenizer loading
+model = T5ForConditionalGeneration.from_pretrained("./saved_summary_model")
+tokenizer = T5Tokenizer.from_pretrained("./saved_summary_tokenizer")
 
