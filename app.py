@@ -34,8 +34,15 @@ model.to(device)
 # templating
 templates = Jinja2Templates(directory=".")
 
-#Input schema defn for dialogue => string
+# Input schema defn for dialogue => string
 class DialogueInput(BaseModel):
     dialogue: str
 
 
+# Input pre-processing
+def clean_data(text):
+    text = re.sub(r"\r\n", " ",text) # Line Removal
+    text = re.sub(r"\s+", " ", text) # Whitespace
+    text = re.sub(r"<.*?>", " ", text) # HTML tag
+    text = text.strip().lower()
+    return text
