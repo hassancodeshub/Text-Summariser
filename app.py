@@ -7,3 +7,8 @@ from fastapi.templating import Jinja2Templates #UI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+# initialize our fastapi app
+app = FastAPI(title="Text Summarizer App", description="Text Summarization using T5", version="1.0")
+
+
+
