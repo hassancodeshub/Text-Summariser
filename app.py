@@ -46,3 +46,33 @@ def clean_data(text):
     text = re.sub(r"<.*?>", " ", text) # HTML tag
     text = text.strip().lower()
     return text
+
+# summarization function
+def summarize_dialogue(dialogue):
+    # Input Preprocessing
+    dialogue = clean_data(dialogue)
+
+    # Tokenization 
+    inputs = tokenizer(
+        dialogue,
+        padding="max_length",
+        max_length=512,
+        truncation=True,
+        return_tensors="pt"
+    ).to(device)
+
+
+    # Summary Generation => Summary Token Ids
+    model.to(device)
+    targets = model.generate(
+        input_ids=inputs["input_ids"],
+        attention_mask=inputs["attention_mask"],
+        max_length=150,
+        num_beams=4,
+        early_stopping=True
+    )
+
+    # Token Ids => Text
+
+    summary = tokenizer.decode(targets[0], skip_special_tokens=True) #EOS & Sep
+    return summary
