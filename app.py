@@ -1,56 +1,83 @@
+
 from fastapi import FastAPI, Request
 from pydantic import BaseModel
 from transformers import T5Tokenizer, T5ForConditionalGeneration
 import torch
 import re
-from fastapi.templating import Jinja2Templates #UI
-from fastapi.responses import HTMLResponse
+
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse
 
-# initialize our fastapi app
-app = FastAPI(title="Text Summarizer App", description="Text Summarization using T5", version="1.0")
+
+# Initialize FastAPI app
+app = FastAPI(
+    title="Text Summarizer App",
+    description="Text Summarization using T5",
+    version="1.0"
+)
 
 
-# model & tokenizer loading
-model = T5ForConditionalGeneration.from_pretrained("./saved_summary_model")
-tokenizer = T5Tokenizer.from_pretrained("./saved_summary_tokenizer")
+# Static files configuration
+app.mount(
+    "/static",
+    StaticFiles(directory="static"),
+    name="static"
+)
 
-# Device setup 
 
-import torch
+# Model and tokenizer loading
+model = T5ForConditionalGeneration.from_pretrained(
+    "./saved_summary_model"
+)
 
-if torch.backends.mps.is_available():
-    device = torch.device("mps")
+tokenizer = T5Tokenizer.from_pretrained(
+    "./saved_summary_tokenizer"
+)
+
+
+# Device setup
 if torch.cuda.is_available():
     device = torch.device("cuda")
-    print("Available")
+    print("CUDA Available")
+
+elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+    device = torch.device("mps")
+    print("MPS Available")
+
 else:
     device = torch.device("cpu")
+    print("Using CPU")
+
+
 model.to(device)
+model.eval()
 
 
-# templating
+# Template configuration
 templates = Jinja2Templates(directory=".")
 
-# Input schema defn for dialogue => string
+
+# Input schema
 class DialogueInput(BaseModel):
     dialogue: str
 
 
-# Input pre-processing
+# Input preprocessing
 def clean_data(text):
-    text = re.sub(r"\r\n", " ",text) # Line Removal
-    text = re.sub(r"\s+", " ", text) # Whitespace
-    text = re.sub(r"<.*?>", " ", text) # HTML tag
+    text = re.sub(r"\r\n", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    text = re.sub(r"<.*?>", " ", text)
     text = text.strip().lower()
+
     return text
 
-# summarization function
-def summarize_dialogue(dialogue : str) -> str:
-    # Input Preprocessing
+
+# Summarization function
+def summarize_dialogue(dialogue: str) -> str:
+
     dialogue = clean_data(dialogue)
 
-    # Tokenization 
     inputs = tokenizer(
         dialogue,
         padding="max_length",
@@ -59,31 +86,40 @@ def summarize_dialogue(dialogue : str) -> str:
         return_tensors="pt"
     ).to(device)
 
+    # Generate summary
+    with torch.inference_mode():
+        targets = model.generate(
+            input_ids=inputs["input_ids"],
+            attention_mask=inputs["attention_mask"],
+            max_length=150,
+            num_beams=4,
+            early_stopping=True
+        )
 
-    # Summary Generation => Summary Token Ids
-    model.to(device)
-    targets = model.generate(
-        input_ids=inputs["input_ids"],
-        attention_mask=inputs["attention_mask"],
-        max_length=150,
-        num_beams=4,
-        early_stopping=True
+    summary = tokenizer.decode(
+        targets[0],
+        skip_special_tokens=True
     )
 
-    # Token Ids => Text
-
-    summary = tokenizer.decode(targets[0], skip_special_tokens=True) #EOS & Sep
     return summary
 
-# API Endpoints
+
+# API endpoint for summarization
 @app.post("/summarize")
 async def summarize(dialogue_input: DialogueInput):
-    summary = summarize_dialogue(dialogue_input.dialogue)
-    return {"summary": summary}
 
+    summary = summarize_dialogue(dialogue_input.dialogue)
+
+    return {
+        "summary": summary
+    }
+
+
+# Home page endpoint
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
+
     return templates.TemplateResponse(
         request=request,
         name="index.html"
-)
+    )
