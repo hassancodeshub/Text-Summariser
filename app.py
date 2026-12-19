@@ -15,3 +15,17 @@ app = FastAPI(title="Text Summarizer App", description="Text Summarization using
 model = T5ForConditionalGeneration.from_pretrained("./saved_summary_model")
 tokenizer = T5Tokenizer.from_pretrained("./saved_summary_tokenizer")
 
+# Device setup 
+
+import torch
+
+if torch.backends.mps.is_available():
+    device = torch.device("mps")
+if torch.cuda.is_available():
+    device = torch.device("cuda")
+    print("Available")
+else:
+    device = torch.device("cpu"
+                         )
+print("device", device)
+model.to(device)
