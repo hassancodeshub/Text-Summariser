@@ -48,7 +48,7 @@ def clean_data(text):
     return text
 
 # summarization function
-def summarize_dialogue(dialogue):
+def summarize_dialogue(dialogue : str) -> str:
     # Input Preprocessing
     dialogue = clean_data(dialogue)
 
